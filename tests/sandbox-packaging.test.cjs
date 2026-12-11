@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { sandboxAssets, verifyBinary } = require('../scripts/sandbox-assets.cjs');
-const { platformConfig } = require('../electron/sandbox-platform.cjs');
+const { platformConfig, sandboxHelperPaths } = require('../electron/sandbox-platform.cjs');
 const manifest = require('../package.json');
 const root = path.resolve(__dirname, '..');
 
@@ -16,6 +16,14 @@ test('三平台资源互斥，macOS 使用系统沙箱且不携带外部助手',
   assert.deepEqual(platformConfig({ platform: 'darwin', arch: 'arm64', packaged: true, resources }), {});
   assert.equal(platformConfig({ platform: 'win32', arch: 'arm64', packaged: true, resources }).windows.srtWin.path, path.join(resources, 'sandbox', 'srt-win.exe'));
   assert.equal(platformConfig({ platform: 'linux', arch: 'x64', packaged: true, resources }).seccomp.applyPath, path.join(resources, 'sandbox', 'apply-seccomp'));
+});
+test('打包后的助手路径单独列出，用于放行被主目录读拒绝遮蔽的二进制', () => {
+  const resources = path.join(root, 'resources');
+  const sandbox = path.join(resources, 'sandbox');
+  assert.deepEqual(sandboxHelperPaths(platformConfig({ platform: 'linux', arch: 'x64', packaged: true, resources })), [path.join(sandbox, 'apply-seccomp'), path.join(sandbox, 'rg')]);
+  assert.deepEqual(sandboxHelperPaths(platformConfig({ platform: 'win32', arch: 'x64', packaged: true, resources })), [path.join(sandbox, 'srt-win.exe')]);
+  // macOS 使用系统沙箱，没有需要额外放行的助手。
+  assert.deepEqual(sandboxHelperPaths(platformConfig({ platform: 'darwin', arch: 'arm64', packaged: true, resources })), []);
 });
 test('实际 x64/arm64 沙箱二进制格式正确，跨平台或跨架构混入会被拒绝', async () => {
   for (const arch of ['x64', 'arm64']) {

@@ -13,10 +13,10 @@ function permissionMode(value) {
 /** 构造由应用控制的沙箱边界，项目文件不能扩大这些权限。
  * @param {string} root 用户选择的空间目录。
  * @param {string} privateDir 应用凭据与会话存储目录。
- * @param {object} options 平台，默认使用当前系统；供跨平台规则验证。
+ * @param {object} options 平台，默认使用当前系统；readPaths 为必须始终可读的助手目录。
  * @return {object} 官方沙箱运行时配置。
  */
-function sandboxConfig(root, privateDir, { platform = process.platform } = {}) {
+function sandboxConfig(root, privateDir, { platform = process.platform, readPaths = [] } = {}) {
   const literal = value => ({ path: path.resolve(value), literal: true });
   // Windows 使用独立账户现有的用户目录隔离；执行器会拒绝存在 profile read grant 的环境。
   // 对整个 home 追加 DENY 会遍历全部用户文件，并修改无权访问的 C:\Users 父目录，不能沿用 Unix 的挂载规则。
@@ -30,11 +30,14 @@ function sandboxConfig(root, privateDir, { platform = process.platform } = {}) {
   const privateDeny = privateDir && !(platform === 'win32' && inside(privateDir, os.homedir()) && !inside(privateDir, root)) ? [literal(privateDir)] : [];
   // 目录本身的拒绝 ACL 会继承到子项，无需把 .git/.ssh 下每个文件分别展开和授权。
   const tree = name => platform === 'win32' ? `**/${name}` : `**/${name}/**`;
+  // 沙箱助手（apply-seccomp、rg）可能随应用安装在主目录内，被 home 的读拒绝一并遮蔽，
+  // 命令就会因为找不到助手而失败。它们必须显式放行，读取权限只覆盖助手所在目录。
+  const allowedRead = [...new Set([root, ...readPaths].map(value => path.resolve(value)))];
   return {
     network: { allowedDomains: [], deniedDomains: [], allowLocalBinding: false },
     filesystem: {
       denyRead: [...homeDeny, ...privateDeny, '**/.env', '**/.env.*', tree('.ssh'), tree('.aws'), '**/*.pem', '**/*.key', '**/.npmrc'],
-      allowRead: [literal(root)], allowWrite: [literal(root)],
+      allowRead: allowedRead.map(literal), allowWrite: [literal(root)],
       denyWrite: [tree('.git'), tree('.agents'), tree('.codex'), tree('.claude'), '**/.env', '**/.env.*', ...privateDeny]
     }
   };

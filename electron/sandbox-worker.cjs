@@ -1,6 +1,7 @@
 const { spawn } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
-const { platformConfig } = require('./sandbox-platform.cjs');
+const path = require('node:path');
+const { platformConfig, sandboxHelperPaths } = require('./sandbox-platform.cjs');
 const { sandboxConfig } = require('./permissions.cjs');
 const { assertPrivateProfile } = require('./sandbox-policy.cjs');
 let child;
@@ -25,6 +26,17 @@ function askNetwork(destination) {
     send({ type: 'network', id, host: destination.host, port: destination.port });
   });
 }
+/** 合并沙箱配置，并把助手所在目录加入读白名单。
+ * Windows 使用独立账户隔离，助手位于程序目录，不需要额外扩大读取授权。
+ * @param {string} root 空间目录。
+ * @param {string} privateDir 应用私有目录。
+ * @param {object} platform 平台配置。
+ * @return {object} 交给官方运行时的完整配置。
+ */
+function sandboxPolicy(root, privateDir, platform) {
+  const readPaths = process.platform === 'win32' ? [] : sandboxHelperPaths(platform).map(file => path.dirname(file));
+  return { ...sandboxConfig(root, privateDir, { readPaths }), ...platform };
+}
 /** 初始化官方隔离后端并执行一次操作，失败时绝不改用宿主 shell。
  * @param {object} request 操作、命令、空间和应用私有目录。
  * @return {Promise<void>} 操作结果通过 IPC 返回。
@@ -43,7 +55,7 @@ async function run(request) {
     return;
   }
   if (request.action === 'status') {
-    runtime.SandboxManager.updateConfig({ ...sandboxConfig(process.cwd(), request.privateDir), ...platform });
+    runtime.SandboxManager.updateConfig(sandboxPolicy(process.cwd(), request.privateDir, platform));
     const check = process.platform === 'win32' ? await runtime.checkWindowsDependenciesAsync({ srtWin: runtime.resolveSrtWin(windows.srtWin) }) : await runtime.SandboxManager.checkDependenciesAsync(platform.ripgrep);
     send({ type: 'result', result: { ready: check.errors.length === 0, message: check.errors.length ? (process.platform === 'win32' ? '隔离组件需要修复，请重新运行安装程序或点击「修复安装」。' : `缺少系统依赖：${check.errors.join('；')}`) : '沙箱组件可用，执行命令前会验证文件与网络隔离。', details: [...check.errors, ...check.warnings].join('\n'), platform: process.platform } });
     return;
@@ -56,7 +68,7 @@ async function run(request) {
     assertPrivateProfile(await runtime.getWindowsSandboxUserStatusAsync({ srtWin }), request);
   }
   if (controller.signal.aborted) throw new Error('任务已取消');
-  await manager.initialize({ ...sandboxConfig(request.root, request.privateDir), ...platform }, askNetwork);
+  await manager.initialize(sandboxPolicy(request.root, request.privateDir, platform), askNetwork);
   // 初始化会再次读取授权状态，覆盖预检之后其他进程恰好修改共享状态的竞态。
   if (process.platform === 'win32' && manager.getWindowsProfileRead() !== 'absent') assertPrivateProfile({ profileGrant: true });
   if (process.platform === 'win32') assertPrivateProfile(await runtime.getWindowsSandboxUserStatusAsync({ srtWin: runtime.resolveSrtWin(windows.srtWin) }), request);

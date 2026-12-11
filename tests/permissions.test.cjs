@@ -41,6 +41,18 @@ test('Windows 不修改系统用户目录父级，目录保护不逐个展开所
   assert(unix.filesystem.denyRead.some(entry => entry.path === os.homedir())); assert(unix.filesystem.denyWrite.includes('**/.git/**'));
 });
 
+test('沙箱助手目录进入读白名单，安装在主目录内也不会被读拒绝遮蔽', () => {
+  const root = path.resolve('project');
+  // CI 与免安装发行版都可能把应用放在主目录下，助手必须仍可执行。
+  const helperDir = path.join(os.homedir(), 'opt', 'ACodex', 'resources', 'sandbox');
+  const policy = sandboxConfig(root, path.resolve('private'), { platform: 'linux', readPaths: [helperDir] });
+  assert(policy.filesystem.allowRead.some(entry => entry.path === helperDir && entry.literal === true));
+  assert(policy.filesystem.denyRead.some(entry => entry.path === os.homedir()), '主目录仍保持读拒绝');
+  assert.equal(policy.filesystem.allowWrite.length, 1, '放行助手只读，不能扩大写权限');
+  // 与空间目录重复的条目只保留一份，避免配置随调用次数膨胀。
+  const merged = sandboxConfig(root, '', { platform: 'linux', readPaths: [root, root] });
+  assert.equal(merged.filesystem.allowRead.length, 1);
+});
 test('已有共享 profile grant 时快速拒绝，不能通过配置修复扩大用户目录读取权限', () => {
   assert.doesNotThrow(() => assertPrivateProfile({ provisioned: true }));
   for (const state of ['present', 'unknown']) assert.throws(() => assertPrivateProfile({ profileGrant: { state } }), { code: 'WINDOWS_PROFILE_SHARED' });

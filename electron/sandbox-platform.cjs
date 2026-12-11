@@ -20,4 +20,12 @@ function platformConfig({ platform = process.platform, arch = process.arch, reso
   }
   return result;
 }
-module.exports = { platformConfig };
+/** 列出必须始终可读的沙箱助手文件。应用安装在用户主目录内时，
+ * 主目录的读拒绝会把助手一起遮蔽，命令会因为找不到助手而失败。
+ * @param {object} config platformConfig 的返回值。
+ * @return {string[]} 助手文件的绝对路径。
+ */
+function sandboxHelperPaths(config = {}) {
+  return [config.windows?.srtWin?.path, config.seccomp?.applyPath, config.ripgrep?.command].filter(Boolean);
+}
+module.exports = { platformConfig, sandboxHelperPaths };
