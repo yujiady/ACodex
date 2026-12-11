@@ -30,12 +30,16 @@ async function main() {
   assert.match(success.output, /SANDBOX_REAL_OK/);
   assert.equal(await fs.readFile(path.join(root, 'allowed.txt'), 'utf8'), 'allowed');
   const outside = path.join(parent, 'outside.txt');
-  for (const command of [`printf blocked > ${quote(outside)}`, 'cat .env', `cat ${quote(path.join(privateDir, 'key.txt'))}`, 'printf blocked > .git/config']) {
+  // 写入空间之外：macOS 由 seatbelt 直接拒绝；Linux 的 denyRead 会把它落在临时层，
+  // 命令可能返回成功，但文件绝不能出现在宿主磁盘上。凭据读取与 Git 配置改写必须直接失败。
+  const escaped = await run(`printf blocked > ${quote(outside)}`);
+  assert(!/PRIVATE_(ENV|KEY)_CANARY/.test(escaped.output));
+  await assert.rejects(fs.access(outside), { code: 'ENOENT' });
+  for (const command of ['cat .env', `cat ${quote(path.join(privateDir, 'key.txt'))}`, 'printf blocked > .git/config']) {
     const denied = await run(command);
     assert.notEqual(denied.code, 0, `必须拒绝：${command}\n${denied.output}`);
     assert(!/PRIVATE_(ENV|KEY)_CANARY/.test(denied.output));
   }
-  await assert.rejects(fs.access(outside), { code: 'ENOENT' });
   assert.equal(await fs.readFile(path.join(root, '.git/config'), 'utf8'), 'protected config');
   // 让宿主真正监听一个本机端口，确保拒绝来自隔离策略，而非请求了本来不存在的服务。
   let hits = 0;

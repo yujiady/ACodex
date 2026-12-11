@@ -20,6 +20,8 @@ function sandboxConfig(root, privateDir, { platform = process.platform, readPath
   const literal = value => ({ path: path.resolve(value), literal: true });
   // Windows 使用独立账户现有的用户目录隔离；执行器会拒绝存在 profile read grant 的环境。
   // 对整个 home 追加 DENY 会遍历全部用户文件，并修改无权访问的 C:\Users 父目录，不能沿用 Unix 的挂载规则。
+  // Unix 上整段拒绝 home 会被实现成临时层：空间外写入不会落盘，但命令本身可能返回成功；
+  // 这里优先保证凭据与个人文件不可读，写入边界由"不落到宿主磁盘"来保证。
   const homeDeny = platform === 'win32' ? [] : [literal(os.homedir())];
   const inside = (child, parent) => {
     const relative = path.relative(parent, child);
