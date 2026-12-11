@@ -5,7 +5,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const { parseReleaseTag, prepareRelease, releaseTargets } = require('../scripts/prepare-release.cjs');
+const { parseReleaseTag, isCommitSha, prepareRelease, releaseTargets } = require('../scripts/prepare-release.cjs');
 const { expectedAssets, prepareAssets, verifySourceRelease, publishRelease } = require('../scripts/release.cjs');
 
 /** 在隔离目录生成多平台小文件夹具，不运行实际发布。
@@ -55,10 +55,27 @@ test('分支检查输出固定提交与六平台矩阵，不改写版本且不�
   const values = Object.fromEntries((await fs.readFile(output, 'utf8')).trim().split('\n').map(line => {
     const separator = line.indexOf('='); return [line.slice(0, separator), line.slice(separator + 1)];
   }));
-  assert.match(values.sha, /^[a-f0-9]{40}$/);
+  assert.match(values.sha, /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/);
+  // 输出的提交号必须是当前检出的真实提交，SHA-256 仓库为 64 位也不能被截断或改写。
+  assert.equal(values.sha, execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
   assert.deepEqual(JSON.parse(values.matrix).include, releaseTargets);
   assert.equal(values.version, require('../package.json').version);
   assert.deepEqual(await Promise.all(manifests.map(name => fs.readFile(path.join(root, name)))), before);
+});
+
+test('提交号校验同时接受 SHA-1 与 SHA-256 仓库，拒绝截断或非十六进制值', () => {
+  assert(isCommitSha('a'.repeat(40))); assert(isCommitSha('b'.repeat(64)));
+  for (const value of ['a'.repeat(39), 'a'.repeat(41), 'a'.repeat(63), 'A'.repeat(64), 'g'.repeat(64), '', 'HEAD', undefined]) assert.equal(isCommitSha(value), false, String(value));
+  // 发布前校验不能把 SHA-256 仓库的有效提交号当成缺失。
+  const commit = 'c'.repeat(64);
+  verifySourceRelease({ tag: 'v1.2.3', sourceRepository: 'owner/ACodex', commit }, () => ({ status: 0, stdout: commit }));
+  assert.throws(() => verifySourceRelease({ tag: 'v1.2.3', sourceRepository: 'owner/ACodex', commit: 'c'.repeat(41) }), /缺少预期的构建提交/);
+  const release = { tag: 'v1.2.3', repository: 'owner/ACodex', files: [], notes: 'notes.md' };
+  const github = args => args[0] === 'api'
+    ? { status: 0, stdout: args[1].includes('/commits/') ? commit : '{"private":false,"default_branch":"main"}' }
+    : args[1] === 'view' ? { status: 1, stderr: 'release not found' } : { status: 0, stdout: '' };
+  const calls = []; publishRelease(release, args => { calls.push(args); return github(args); });
+  assert(calls.find(args => args[1] === 'create').includes(commit));
 });
 
 test('六种原生目标的完整附件与汇总校验和正确', async t => {

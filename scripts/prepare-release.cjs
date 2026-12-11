@@ -19,6 +19,14 @@ function parseReleaseTag(tag) {
   if (!match || match[0] !== tag || match[2]?.split('.').some(part => /^\d+$/.test(part) && part.length > 1 && part.startsWith('0'))) throw new Error('标签必须为 v1.0.0 或 v1.0.0-beta.1 形式');
   return { version: match[1], prerelease: Boolean(match[2]) };
 }
+/** 校验完整提交号。仓库可能是 SHA-1（40 位）或 SHA-256（64 位）对象格式，
+ * 两种都要接受，不能只认 40 位而让 SHA-256 仓库在发版入口失败。
+ * @param {string} value 待校验的提交号。
+ * @return {boolean} 是否为小写十六进制的完整提交号。
+ */
+function isCommitSha(value) {
+  return typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
+}
 /** 在 CI 临时检出目录写入标签版本，不修改标签或生成 Git 提交。
  * @param {string} tag 发布标签。
  * @param {string} root 项目根目录。
@@ -50,7 +58,7 @@ async function main() {
     ? { version: require('../package.json').version, prerelease: false }
     : await prepareRelease(process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME);
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('无法确认构建提交');
+  if (!isCommitSha(sha)) throw new Error('无法确认构建提交');
   if (process.env.GITHUB_OUTPUT) await fs.appendFile(process.env.GITHUB_OUTPUT, `version=${metadata.version}\nprerelease=${metadata.prerelease}\nsha=${sha}\nmatrix=${JSON.stringify({ include: releaseTargets })}\n`);
   console.log(`${checkOnly ? '检查构建' : '准备发布'} ACodex ${metadata.version}，提交 ${sha}`);
 }
@@ -60,4 +68,4 @@ if (require.main === module) {
     process.exitCode = 1;
   });
 }
-module.exports = { parseReleaseTag, prepareRelease, releaseTargets };
+module.exports = { parseReleaseTag, isCommitSha, prepareRelease, releaseTargets };

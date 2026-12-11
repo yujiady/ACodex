@@ -3,7 +3,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { createReadStream } = require('node:fs');
 const { spawnSync } = require('node:child_process');
-const { parseReleaseTag, releaseTargets } = require('./prepare-release.cjs');
+const { parseReleaseTag, isCommitSha, releaseTargets } = require('./prepare-release.cjs');
 const { RELEASE_REPOSITORY, updateManifestName } = require('../electron/update-config.cjs');
 const { readPreparedNotes } = require('./release-notes.cjs');
 /** 流式计算安装包校验和，避免同时读取多平台大文件占满 CI 内存。
@@ -115,7 +115,7 @@ function github(args, token = process.env.GH_TOKEN) {
 function verifySourceRelease({ sourceRepository, tag, commit }, command = github) {
   parseReleaseTag(tag);
   if (!/^[\w.-]+\/[\w.-]+$/.test(sourceRepository || '')) throw new Error('源码仓库标识无效');
-  if (!/^[a-f0-9]{40}$/.test(commit || '')) throw new Error('缺少预期的构建提交');
+  if (!isCommitSha(commit)) throw new Error('缺少预期的构建提交');
   const result = command(['api', `repos/${sourceRepository}/commits/${tag}`, '--jq', '.sha']);
   if (result.status !== 0) throw new Error('无法校验私有源码标签，请检查只读令牌权限');
   if (result.stdout.trim() !== commit) throw new Error('版本标签已移动，拒绝发布不匹配的构建');
@@ -141,7 +141,7 @@ function publishRelease(release, command = github) {
   if (target.private !== false || !target.default_branch) throw new Error('发布目标必须是已初始化的公开仓库');
   // 空仓库也会返回默认分支名称，必须确认分支确有提交，避免上传完附件才发现标签无法创建。
   const publicCommit = checked(['api', `repos/${repository}/commits/${encodeURIComponent(target.default_branch)}`, '--jq', '.sha']);
-  if (!/^[a-f0-9]{40}$/.test(publicCommit)) throw new Error('公开发布仓库尚未初始化，请先创建 README');
+  if (!isCommitSha(publicCommit)) throw new Error('公开发布仓库尚未初始化，请先创建 README');
   const existing = command(['release', 'view', tag, '--repo', repository, '--json', 'isDraft']);
   if (existing.status === 0) {
     if (!JSON.parse(existing.stdout).isDraft) throw new Error('该版本已公开，不能覆盖；请使用新标签');
