@@ -1,0 +1,63 @@
+.desktop-icon { --control-icon: url('./assets/fluent/desktop.svg'); }
+.open-icon { --control-icon: url('./assets/fluent/open.svg'); }
+.checkmark-circle-icon { --control-icon: url('./assets/fluent/checkmark-circle.svg'); }
+.dismiss-circle-icon { --control-icon: url('./assets/fluent/dismiss-circle.svg'); }
+.warning-icon { --control-icon: url('./assets/fluent/warning.svg'); }
+.tool-group { margin: 14px 0 20px; color: var(--muted); }
+.tool-group > summary, .message.assistant .tool-result > summary { display: flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 0; cursor: pointer; list-style: none; font-size: inherit; line-height: 22px; }
+.tool-group summary::-webkit-details-marker { display: none; }
+.tool-group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.tool-group summary:hover { color: var(--text); }
+.tool-group > summary { width: fit-content; max-width: 100%; flex-wrap: wrap; gap: 8px; }
+.tool-group-title { min-width: 0; overflow-wrap: anywhere; }
+.tool-group-toggle { width: 20px; height: 20px; flex: 0 0 20px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.tool-group-toggle .chevron-icon { width: 10px; height: 10px; flex-basis: 10px; transform: rotate(-90deg); transition: transform .12s; }
+.tool-group[open] > summary .tool-group-toggle .chevron-icon { transform: rotate(0); }
+/* 连续过程使用同一条细线组织；长记录在组内滚动，正文保持阅读主线。 */
+.tool-group-body { max-height: 320px; overflow-y: auto; overscroll-behavior-y: contain; padding: 0 8px 0 16px; margin: 5px 0 0 10px; border-left: 1px solid var(--border); }
+/* 结果只在展开时出现背景，避免每项工具都形成一个压过正文的大卡片。 */
+.message.assistant .tool-result { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: inherit; }
+.message.assistant .tool-result > summary { color: inherit; flex-wrap: nowrap; }
+.message.assistant .tool-result > summary:hover { color: var(--text); }
+.tool-result > summary > .chevron-icon { margin-left: auto; opacity: 0; transition: opacity .12s; }
+.tool-result > summary:hover > .chevron-icon, .tool-result > summary:focus-visible > .chevron-icon, .tool-result[open] > summary > .chevron-icon { opacity: 1; }
+.tool-result[open] > summary > .chevron-icon { transform: rotate(180deg); }
+.tool-group-body .control-icon { width: 13px; height: 13px; flex-basis: 13px; }
+.tool-state-done { color: light-dark(#287b49, #7cbd93); }
+.tool-state-failed { color: light-dark(#b13d36, #e28d83); }
+.tool-state-cancelled, .tool-state-warning, .tool-state-interrupted { color: light-dark(#946c26, #c9ad76); }
+.tool-target { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.tool-target::before { content: '· '; color: var(--subtle); }
+.tool-action { flex-shrink: 0; }
+.tool-status { flex-shrink: 0; font-size: inherit; color: var(--muted); }
+.tool-alert { color: light-dark(#a13a30, #e8a397); }
+.tool-pending { color: var(--muted); }
+.tool-result[open] > summary { color: var(--text); }
+.tool-result[open] { margin-bottom: 8px; }
+/* 统一由详情容器滚动，避免参数和输出分别产生滚动条或撑高整段对话。 */
+.tool-result-body { height: 200px; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 10px 12px; margin: 5px 0 10px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.tool-result-body:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool-result-body > small { display: block; margin-top: 6px; color: var(--muted); }
+.message.assistant .tool-result pre { margin: 5px 0 12px; padding: 0; border: 0; border-radius: 0; background: transparent; max-height: none; overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-family: Consolas, monospace; line-height: 1.6; color: var(--text); }
+.tool-pending-row { display: flex; align-items: center; gap: 7px; min-height: 28px; }
+.message.assistant .final-response { margin-top: 24px; }
+.message.assistant .final-response:first-child { margin-top: 0; }
+.dashboard-output { margin: 8px 0 14px; padding: 9px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
+.dashboard-output:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.message.assistant .final-response > :first-child { margin-top: 0; }
+@media (max-width: 650px) { .tool-group-body { padding-left: 10px; } .tool-result-body { padding: 10px; margin-left: 0; } .tool-group > summary { row-gap: 2px; } .tool-result > summary > .chevron-icon { opacity: 1; } }
+/* 思考内容默认展开完整文本，只有用户主动收起时才折叠成一行预览。 */
+.reasoning-block { margin: 10px 0; color: var(--muted); }
+.reasoning-block > summary { display: flex; align-items: center; gap: 6px; min-height: 26px; cursor: pointer; list-style: none; line-height: 22px; }
+.reasoning-block > summary::-webkit-details-marker { display: none; }
+.reasoning-block > summary:hover { color: var(--text); }
+.reasoning-block > summary .chevron-icon { width: 10px; height: 10px; flex-basis: 10px; transform: rotate(-90deg); transition: transform .12s; }
+.reasoning-block[open] > summary .chevron-icon { transform: rotate(0); }
+.reasoning-label { flex: 0 0 auto; white-space: nowrap; }
+.reasoning-preview { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--subtle); }
+.reasoning-preview::before { content: ' · '; }
+.reasoning-block[open] > summary .reasoning-preview { display: none; }
+.reasoning-content { padding: 6px 12px; margin: 4px 0 8px 10px; border-left: 1px solid var(--border); color: var(--text); }
+.reasoning-content > :first-child { margin-top: 0; }
+.reasoning-live { margin: 8px 0; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .tool-group-toggle .chevron-icon, .tool-result > summary > .chevron-icon, .reasoning-block > summary .chevron-icon { transition: none; } }

@@ -1,0 +1,35 @@
+.more-icon { --control-icon: url('./assets/fluent/more.svg'); }
+.pin-icon { --control-icon: url('./assets/fluent/pin.svg'); }
+.open-icon { --control-icon: url('./assets/fluent/open.svg'); }
+.batch-icon { --control-icon: url('./assets/fluent/copy.svg'); }
+.archive-icon { --control-icon: url('./assets/fluent/archive.svg'); }
+.delete-icon { --control-icon: url('./assets/fluent/delete.svg'); }
+.desktop-icon { --control-icon: url('./assets/fluent/desktop.svg'); }
+.clock-icon { --control-icon: url('./assets/fluent/clock.svg'); }
+.sidebar .chat-row .chat-name { padding-right: 12px; }
+.task-title { text-align: left; }
+.task-pinned { width: 12px; height: 12px; flex-basis: 12px; color: var(--muted); }
+.sidebar .chat-row .task-menu-trigger { display: flex; align-items: center; justify-content: center; position: absolute; right: 5px; top: 4px; width: 24px; height: 24px; padding: 4px; opacity: 0; border: 0; background: transparent; color: var(--muted); }
+.sidebar .chat-row:hover .task-menu-trigger, .sidebar .chat-row:focus-within .task-menu-trigger, .sidebar .chat-row.menu-open .task-menu-trigger { opacity: 1; }
+.sidebar .chat-row.active:not(:hover):not(:focus-within) .task-time { visibility: visible; }
+.sidebar .chat-row.menu-open .task-time { visibility: hidden; }
+#task-menu, #task-info { position: fixed; inset: auto; margin: 0; padding: 8px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 10px 35px #0005; max-height: calc(100vh - 16px); overflow: auto; }
+#task-info { width: 280px; padding: 14px 16px; font-size: 12px; }
+#task-info strong { display: block; overflow-wrap: anywhere; margin-bottom: 10px; }
+#task-info p { display: flex; align-items: center; gap: 6px; margin: 6px 0; color: var(--muted); }
+#task-menu { width: 185px; }
+#task-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; text-align: left; border: 0; background: transparent; font-size: 13px; }
+#task-menu button:hover, #task-menu button:focus-visible { background: var(--control); }
+#task-menu button:disabled { opacity: .4; cursor: default; }
+#task-menu hr { margin: 6px 0; }
+#task-menu [data-task-action='delete'] { color: #ed6565; }
+.task-batch-toolbar { padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.task-batch-toolbar>div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.task-batch-toolbar button { padding: 4px 7px; font-size: 12px; }
+.sidebar .chat-row input[type='checkbox'] { width: 14px; height: 14px; margin: 0 3px 0 8px; flex: 0 0 14px; }
+.sidebar .archive-toggle { margin: 4px 8px; padding: 4px; border: 0; background: transparent; text-align: left; color: var(--muted); font-size: 12px; }
+#task-rename { width: 400px; padding: 20px; }
+#task-rename h3 { margin-top: 0; }
+#task-rename input { width: 100%; }
+#task-rename small { display: block; margin-top: 8px; color: var(--muted); }
+#task-rename .form-actions { margin-top: 16px; }

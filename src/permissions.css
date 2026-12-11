@@ -1,0 +1,10 @@
+#permission-control { display: inline-flex; }
+#permission-trigger { background: transparent; border: 0; padding: 6px 8px; font-size: 11px; color: var(--muted); }
+#permission-trigger.full-access { color: #ef655d; }
+#permission-menu { position: fixed; inset: auto; margin: 0; width: min(365px, calc(100vw - 24px)); max-height: 65vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; color: var(--text); background: var(--surface); padding: 8px; box-shadow: 0 10px 35px #0005; }
+#permission-menu [data-permission] { display: block; position: relative; width: 100%; padding: 12px 30px 12px 12px; text-align: left; border: 0; background: transparent; }
+#permission-menu [data-permission]:hover, #permission-menu [aria-checked="true"] { background: var(--control); }
+#permission-menu [aria-checked="true"]::after { content: '✓'; position: absolute; right: 12px; top: 15px; }
+#permission-menu strong { display: block; font-size: 12px; }
+#permission-menu small { display: block; font-size: 11px; line-height: 1.6; margin-top: 3px; color: var(--muted); }
+#permission-menu [data-permission="full"], #permission-menu [data-permission="full"] small { color: #ef655d; }

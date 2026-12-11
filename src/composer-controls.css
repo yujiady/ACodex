@@ -1,0 +1,23 @@
+.control-icon { display: inline-block; width: 16px; height: 16px; flex: 0 0 16px; background-color: currentColor; mask: var(--control-icon) center / contain no-repeat; }
+.folder-icon { --control-icon: url('./assets/fluent/folder.svg'); }
+.shield-icon { --control-icon: url('./assets/fluent/shield-checkmark.svg'); }
+.search-icon { --control-icon: url('./assets/fluent/search.svg'); }
+.add-icon { --control-icon: url('./assets/fluent/add.svg'); }
+.chevron-icon { --control-icon: url('./assets/fluent/chevron-down.svg'); width: 12px; height: 12px; flex-basis: 12px; }
+#workspace-trigger, #permission-trigger, #model-trigger { display: inline-flex; align-items: center; gap: 6px; min-width: 0; line-height: 20px; }
+#workspace-trigger, #permission-trigger { border: 0; padding: 3px 5px; color: var(--muted); background: transparent; font-size: 12px; }
+#workspace-label, #model-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#workspace-label { max-width: 210px; }
+#model-trigger .chevron-icon { color: var(--muted); }
+button[aria-expanded='true'] > .chevron-icon { transform: rotate(180deg); }
+#workspace-trigger:hover, #workspace-trigger[aria-expanded='true'], #permission-trigger:hover { background: var(--control); }
+#workspace-menu { position: fixed; inset: auto; margin: 0; width: min(240px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 7px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 12px 30px #0005; }
+.workspace-search { display: flex; align-items: center; gap: 7px; margin: 0; padding: 8px; border-radius: 9px; background: var(--control); color: var(--muted); }
+#workspace-search { width: 100%; min-width: 0; padding: 0; margin: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 13px; }
+#workspace-picker-list { max-height: 210px; overflow: auto; padding: 5px 0; }
+#workspace-picker-list button { font-weight: 600; }
+#workspace-menu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 0; background: transparent; text-align: left; font-size: 13px; line-height: 18px; }
+#workspace-menu button > span:not(.control-icon) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#workspace-menu button:hover, #workspace-menu button:focus-visible { background: var(--control); }
+.workspace-menu-actions { border-top: 1px solid var(--border); padding-top: 5px; }
+.workspace-empty { padding: 8px; margin: 0; font-size: 12px; color: var(--muted); }

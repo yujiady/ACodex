@@ -1,0 +1,23 @@
+.copy-icon { --control-icon: url('./assets/fluent/copy.svg'); }
+.edit-icon { --control-icon: url('./assets/fluent/edit.svg'); }
+.message.user { flex-direction: column; align-items: flex-end; }
+.message-actions, .assistant-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 28px; margin-top: 6px; font-size: 12px; line-height: 20px; color: var(--muted); }
+.message-actions { opacity: 0; }
+.message.user:hover .message-actions, .message.user:focus-within .message-actions { opacity: 1; }
+.message-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 6px; border: 0; background: transparent; color: var(--muted); }
+.message-action:hover, .message-action:focus-visible { background: var(--control); color: var(--text); }
+.message-action:disabled { opacity: .4; }
+.message-usage { display: inline-flex; align-items: baseline; gap: 4px; }
+.message-model { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.response-time { opacity: 0; }
+.message.assistant:hover .response-time, .message.assistant:focus-within .response-time { opacity: 1; }
+.message-editor { width: min(80%, 720px); padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.message-edit-input { display: block; width: 100%; min-height: 110px; max-height: 45vh; padding: 10px; resize: vertical; font: inherit; line-height: 1.7; }
+.message-editor small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.message-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.response-timings > summary { cursor: pointer; }
+.response-timings[open] { flex-basis: 100%; }
+.response-timings dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 20px; width: min(100%, 420px); margin: 8px 0; line-height: 1.7; }
+.response-timings dt, .response-timings dd { margin: 0; }
+.response-timings dd { color: var(--text); font-variant-numeric: tabular-nums; }
+@media (hover: none) { .message-actions { opacity: 1; pointer-events: auto; } .response-time { opacity: 1; } }

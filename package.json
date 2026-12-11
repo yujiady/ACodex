@@ -1,0 +1,202 @@
+{
+  "name": "acodex",
+  "version": "0.1.0",
+  "description": "ACodex桌面工作台",
+  "author": {
+    "name": "ACodex Contributors",
+    "email": "yu_jia168@163.com"
+  },
+  "homepage": "https://github.com/yujiady/ACodex",
+  "license": "MIT",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "lint": "eslint electron src scripts tests",
+    "lint:fix": "eslint electron src scripts tests --fix",
+    "test": "node --test tests/*.test.cjs",
+    "test:ui": "node tests/smoke.cjs",
+    "preflight": "npm run lint && npm test",
+    "pack": "electron-builder --dir",
+    "dist": "node scripts/build.cjs",
+    "dist:win": "node scripts/build.cjs --win",
+    "dist:mac": "node scripts/build.cjs --mac",
+    "dist:linux": "node scripts/build.cjs --linux",
+    "dist:source": "node scripts/package-source.cjs",
+    "icon": "node scripts/icon.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.81",
+    "@napi-rs/canvas": "^1.1.0",
+    "dompurify": "^3.3.0",
+    "electron-updater": "6.8.12",
+    "fast-xml-parser": "^5.12.0",
+    "fflate": "^0.8.3",
+    "marked": "^17.0.0",
+    "pdfjs-dist": "^6.5.438",
+    "sax": "1.6.1",
+    "semver": "7.8.6"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@vscode/ripgrep-universal": "1.18.0",
+    "app-builder-lib": "26.18.0",
+    "builder-util": "26.16.0",
+    "builder-util-runtime": "9.7.0",
+    "electron": "45.2.2",
+    "electron-builder": "26.18.0",
+    "eslint": "^9.39.5",
+    "js-yaml": "4.3.2",
+    "playwright-core": "^1.56.0"
+  },
+  "build": {
+    "appId": "dev.acodex.desktop",
+    "productName": "ACodex",
+    "asar": true,
+    "asarUnpack": [
+      "electron/document-parser.cjs",
+      "electron/spreadsheet*.cjs",
+      "electron/sandbox*.cjs",
+      "electron/permissions.cjs",
+      "node_modules/@napi-rs/**",
+      "node_modules/pdfjs-dist/**",
+      "node_modules/fflate/**",
+      "node_modules/fast-xml-parser/**",
+      "node_modules/@anthropic-ai/sandbox-runtime/**",
+      "**/*.node"
+    ],
+    "beforePack": "scripts/before-pack.cjs",
+    "afterPack": "scripts/after-pack.cjs",
+    "directories": {
+      "output": "artifacts/build/local"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map",
+      "!**/*.d.ts",
+      "!**/*.d.mts",
+      "!node_modules/pdfjs-dist/web",
+      "!node_modules/pdfjs-dist/types",
+      "!node_modules/pdfjs-dist/image_decoders",
+      "!node_modules/pdfjs-dist/iccs",
+      "!node_modules/pdfjs-dist/legacy/build/pdf.min.mjs",
+      "!node_modules/pdfjs-dist/legacy/build/pdf.renderer.*",
+      "!node_modules/pdfjs-dist/legacy/build/pdf.sandbox.*",
+      "!node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+      "!node_modules/@anthropic-ai/sandbox-runtime/vendor/srt-win/**/*",
+      "!node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/**/*",
+      "!node_modules/@anthropic-ai/sandbox-runtime/vendor/**/build.ts"
+    ],
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "extraResources": [
+        {
+          "from": "node_modules/@anthropic-ai/sandbox-runtime/vendor/srt-win/${arch}/srt-win.exe",
+          "to": "sandbox/srt-win.exe"
+        },
+        {
+          "from": "node_modules/@anthropic-ai/sandbox-runtime/LICENSE",
+          "to": "sandbox/LICENSE-sandbox-runtime"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "perMachine": true,
+      "include": "build/installer.nsh",
+      "packElevateHelper": true,
+      "differentialPackage": true
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools"
+    },
+    "dmg": {
+      "window": {
+        "width": 560,
+        "height": 440
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 180
+        },
+        {
+          "x": 420,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        },
+        {
+          "x": 280,
+          "y": 330,
+          "type": "file",
+          "path": "build/dir.command"
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Development",
+      "extraResources": [
+        {
+          "from": "node_modules/@anthropic-ai/sandbox-runtime/vendor/seccomp/${arch}/apply-seccomp",
+          "to": "sandbox/apply-seccomp"
+        },
+        {
+          "from": "node_modules/@vscode/ripgrep-universal/bin/linux-${arch}/rg",
+          "to": "sandbox/rg"
+        },
+        {
+          "from": "node_modules/@vscode/ripgrep-universal/LICENSE",
+          "to": "sandbox/LICENSE-ripgrep"
+        },
+        {
+          "from": "node_modules/@anthropic-ai/sandbox-runtime/LICENSE",
+          "to": "sandbox/LICENSE-sandbox-runtime"
+        }
+      ]
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "bubblewrap",
+        "socat"
+      ]
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "https://github.com/yujiady/ACodex/releases/latest/download/",
+      "channel": "latest-${arch}"
+    }
+  },
+  "overrides": {
+    "@anthropic-ai/sandbox-runtime": {
+      "zod": "4.6.6"
+    }
+  }
+}

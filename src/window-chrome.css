@@ -1,0 +1,20 @@
+body { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: 36px minmax(0, 1fr); }
+body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+#main-sidebar { grid-column: 1; grid-row: 2; min-height: 0; }
+body > main { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; }
+.app-chrome { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: center; gap: 12px; padding: 0 138px 0 12px; background: var(--surface, #181818); color: var(--text); border-bottom: 1px solid var(--border); -webkit-app-region: drag; user-select: none; }
+.app-chrome.mac-chrome { padding-left: 86px; padding-right: 12px; }
+.app-chrome button { -webkit-app-region: no-drag; }
+.app-menu { display: flex; gap: 2px; align-items: center; height: 100%; margin: 0; }
+.app-menu-button { background: transparent; border: 0; border-radius: 5px; padding: 4px 9px; font-size: 12px; color: var(--muted); }
+.app-menu-button:hover, .app-menu-button[aria-expanded="true"] { color: var(--text); background: var(--control); }
+.window-drag-space { flex: 1; height: 100%; min-width: 20px; }
+.app-chrome .sidebar-toggle, .panel-toggle { width: 30px; height: 28px; padding: 4px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text); }
+.sidebar-toggle svg, .panel-toggle svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.panel-fill { stroke: none; fill: currentColor; opacity: .45; }
+.sidebar-toggle[aria-expanded="false"] .panel-fill, .panel-toggle[aria-expanded="false"] .panel-fill { opacity: 0; }
+.app-chrome .sidebar-toggle:hover, .panel-toggle:hover { background: var(--control); border-color: var(--border); }
+.panel-toggle[aria-expanded="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+.top-actions .panel-toggle { color: var(--text); border-color: var(--border); background: var(--surface); width: 32px; height: 30px; }
+.top-actions .panel-toggle[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }

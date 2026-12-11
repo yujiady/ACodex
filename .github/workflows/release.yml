@@ -1,0 +1,237 @@
+name: Build and Release ACodex
+
+on:
+  push:
+    tags: ['v*']
+  # 日常 push / PR 不触发；只在打标签或手动指定标签时验收并发布。
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '已推送的版本标签，例如 v1.0.0 或 v1.0.0-beta.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+jobs:
+  prepare:
+    name: Prepare version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.version.outputs.sha }}
+      matrix: ${{ steps.version.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          # noinspection UndefinedParamsPresent
+          persist-credentials: false
+      # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+      -
+        # noinspection UndefinedAction
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          node-version: '24'
+          # noinspection UndefinedParamsPresent
+          cache: npm
+      - name: Validate tag and stamp version
+        id: version
+        # 标签与手动指定标签都写入标签版本；无标签时只检查当前版本。
+        run: node scripts/prepare-release.cjs ${{ env.RELEASE_TAG == '' && '--check' || '' }}
+      - name: Validate release notes
+        if: env.RELEASE_TAG != ''
+        # 在六平台构建前确认对应版本的人工说明存在，避免缺失内容时浪费构建。
+        run: node scripts/release-notes.cjs
+      # 只在发版入口跑一次 lint：标签与说明都确认有效后再付安装依赖成本，
+      # 失败时六平台构建不会启动。
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+
+  build:
+    name: Build ${{ matrix.platform }} ${{ matrix.arch }}
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      # 所有架构检出同一个已确认提交，避免构建期间标签移动导致混包。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          ref: ${{ needs.prepare.outputs.sha }}
+          # noinspection UndefinedParamsPresent
+          persist-credentials: false
+      # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+      -
+        # noinspection UndefinedAction
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          node-version: '24'
+          # noinspection UndefinedParamsPresent
+          cache: npm
+      - name: Stamp release version
+        if: env.RELEASE_TAG != ''
+        run: node scripts/prepare-release.cjs
+      # 安装原生依赖前检查 runner，避免 Node 架构漂移后用 x64 运行时构建 ARM64 包。
+      - name: Verify native runner target
+        env:
+          EXPECTED_PLATFORM: ${{ matrix.platform }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: >-
+          node -e "const platforms = {windows:'win32',macos:'darwin',linux:'linux'}; if (process.platform !== platforms[process.env.EXPECTED_PLATFORM] || process.arch !== process.env.EXPECTED_ARCH) throw new Error('Runner target mismatch: ' + process.platform + '/' + process.arch)"
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'linux'
+        env:
+          FUSE_PACKAGE: ${{ matrix.fusePackage }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap socat "$FUSE_PACKAGE" xvfb xauth x11-utils openbox dbus-x11 gnome-keyring libsecret-tools curl
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Electron runtime
+        timeout-minutes: 10
+        # Electron 45 改为首次运行时下载，npm ci 不会创建 dist；显式安装后才能复用。
+        run: node node_modules/electron/install.js
+      - name: Test
+        run: npm test
+      - name: Build platform installers
+        id: installers
+        # 上一步已显式安装对应原生架构的 Electron，复用它避免打包器重复联网下载。
+        run: npm run dist -- --config.electronDist=node_modules/electron/dist
+      # Ubuntu 24.04 ARM 的 AppArmor 会剥夺隔离命名空间中的能力，导致 bwrap 无法配置回环。
+      # 仅临时调整本任务的 GitHub 托管虚拟机；应用沙箱策略及其他平台保持原样。
+      - name: Prepare Linux ARM64 sandbox runner
+        id: linux-userns
+        if: matrix.platform == 'linux' && matrix.arch == 'arm64'
+        run: |
+          test "$RUNNER_ENVIRONMENT" = 'github-hosted'
+          previous=$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Test packaged desktop features
+        if: matrix.platform != 'linux'
+        env:
+          DEBUG: pw:browser
+        run: node tests/desktop-suite.cjs
+      # Linux 用真实 libsecret 密钥环、D-Bus 与窗口管理器运行同一套功能验收。
+      - name: Test packaged Linux desktop features
+        if: matrix.platform == 'linux'
+        run: |
+          mkdir -p test-output
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1920x1080x24' sh scripts/test-linux-desktop.sh
+      # 检查实际交付 EXE 的载荷，避免只验收 unpacked 目录却发布损坏的安装包。
+      - name: Test final Windows installer payload
+        if: matrix.platform == 'windows'
+        run: node tests/installer-payload.cjs
+      - name: Test final Unix installer payloads
+        if: matrix.platform != 'windows'
+        run: node tests/unix-installer-payload.cjs
+      - name: Test packaged Unix sandbox boundaries
+        if: matrix.platform != 'windows'
+        run: node tests/unix-sandbox-smoke.cjs
+      # 验收失败也恢复原值，不写入持久化 sysctl 配置。
+      - name: Restore Linux ARM64 sandbox runner
+        if: always() && steps.linux-userns.outputs.previous != ''
+        env:
+          PREVIOUS_USERNS: ${{ steps.linux-userns.outputs.previous }}
+        run: |
+          case "$PREVIOUS_USERNS" in 0|1) ;; *) exit 1 ;; esac
+          sudo sysctl -w "kernel.apparmor_restrict_unprivileged_userns=$PREVIOUS_USERNS"
+      # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+      -
+        # noinspection UndefinedAction
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        # 界面验收失败时也保留已生成的包供排查；发布任务仍要求全部验收成功。
+        if: always() && steps.installers.outcome == 'success'
+        with:
+          # noinspection UndefinedParamsPresent
+          name: ACodex-installers-${{ matrix.platform }}-${{ matrix.arch }}
+          # noinspection UndefinedParamsPresent
+          path: artifacts/installers/${{ matrix.platform }}/${{ matrix.arch }}/*
+          # noinspection UndefinedParamsPresent
+          if-no-files-found: error
+          # noinspection UndefinedParamsPresent
+          compression-level: 0
+          # noinspection UndefinedParamsPresent
+          retention-days: 7
+      - name: Upload UI diagnostics on failure
+        if: failure()
+        # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+        # noinspection UndefinedAction
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          name: diagnostics-${{ matrix.platform }}-${{ matrix.arch }}
+          # noinspection UndefinedParamsPresent
+          path: |
+            test-output/*.png
+            test-output/*.txt
+            test-output/*-verified.json
+          # noinspection UndefinedParamsPresent
+          retention-days: 7
+          # noinspection UndefinedParamsPresent
+          if-no-files-found: ignore
+
+  publish:
+    name: Publish complete release
+    # 只有标签或手动指定标签才创建 Release 并申请写权限；日常提交不触发。
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [prepare, build]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    # 源码与 Release 同仓，发布使用工作流自带令牌即可，无需跨仓库密钥。
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          ref: ${{ needs.prepare.outputs.sha }}
+          # noinspection UndefinedParamsPresent
+          persist-credentials: false
+      # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+      -
+        # noinspection UndefinedAction
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          node-version: '24'
+          # noinspection UndefinedParamsPresent
+          package-manager-cache: false
+      - name: Stamp release version
+        run: node scripts/prepare-release.cjs
+      # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+      -
+        # noinspection UndefinedAction
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          # noinspection UndefinedParamsPresent
+          pattern: ACodex-installers-*
+          # noinspection UndefinedParamsPresent
+          path: artifacts/downloaded
+          # noinspection UndefinedParamsPresent
+          merge-multiple: false
+      - name: Install release verification dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify assets and publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_COMMIT: ${{ needs.prepare.outputs.sha }}
+        run: node scripts/release.cjs

@@ -1,0 +1,65 @@
+/* 最后加载，覆盖历史组件的固定字号，让正文、标题、控件及提示都遵循用户选定的同一字号。 */
+body, body *, body *::before, body *::after { font-size: var(--ui-size, 13px) !important; }
+.version-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.version-row .version-display { margin: 12px 0; }
+#check-updates { color: var(--accent); background: transparent; border: 0; white-space: nowrap; }
+#check-updates:hover { background: var(--control); }
+#update-status:empty { display: none; }
+#update-progress { width: 100%; height: 8px; accent-color: var(--accent); margin: 4px 0 18px; }
+#interface-language { max-width: 280px; }
+/* 英文标签更长，允许表单和权限菜单换行而不挤压相邻控件。 */
+html[lang="en-US"] .composer-controls { min-width: 0; }
+html[lang="en-US"] .appearance-row { flex-wrap: wrap; gap: 12px; }
+/* 同一供应商可追加多行 Model ID，每行都能单独移除。 */
+.model-id-extras { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.model-id-row { display: flex; align-items: center; gap: 6px; }
+.model-id-row input { flex: 1; min-width: 0; }
+.model-id-row button { flex: 0 0 auto; padding: 4px 10px; background: transparent; border-color: transparent; color: var(--muted); }
+.model-id-row button:hover { color: var(--text); }
+.model-id-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.model-id-actions button { flex: 0 0 auto; padding: 4px 10px; font-size: inherit; }
+.model-id-actions small { color: var(--muted); }
+
+/* 设置面板：字号由全局偏好统一控制，层级改用字重、字距与留白表达。 */
+#settings { width: 1040px; }
+#settings>.dialog-header h2 { font-weight: 650; letter-spacing: .2px; }
+#settings .settings-aside { width: 244px; height: calc(90vh - 114px); min-height: 0; padding: 20px 14px 18px; display: flex; flex-direction: column; gap: 2px; overflow-x: hidden; overflow-y: auto; }
+.settings-tabs { display: grid; gap: 2px; }
+.settings-aside .settings-tab { margin: 0; padding: 11px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; letter-spacing: .2px; }
+.settings-aside .settings-tab:hover { background: var(--control); color: var(--text); }
+.settings-aside .settings-tab.active { background: var(--accent-bg); color: var(--text); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
+/* 连接列表：每条同时展示连接名称与模型 ID，右侧常驻快捷删除。 */
+.settings-aside #model-list-section { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+#model-list-section .section-label { margin: 0 2px 2px; letter-spacing: 1.2px; }
+#profile-list { display: grid; grid-auto-rows: max-content; align-content: start; gap: 6px; flex: 0 1 auto; min-height: 72px; overflow: auto; padding-right: 2px; }
+#profile-list:empty { display: none; }
+.profile-item { display: flex; align-items: stretch; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: color-mix(in srgb, var(--bg) 70%, var(--surface)); }
+.profile-item:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--control); }
+.profile-item.profile-selected { border-color: var(--accent); background: var(--accent-bg); }
+.settings-aside .profile-open { flex: 1; min-width: 0; margin: 0; padding: 9px 10px; border: 0; border-radius: 0; background: transparent; text-align: left; }
+.settings-aside .profile-open:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.profile-item-name, .profile-item-model { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-item-name { color: var(--text); font-weight: 600; }
+.profile-item-model { margin-top: 3px; color: var(--muted); letter-spacing: .2px; }
+.settings-aside .profile-remove { flex: 0 0 auto; width: 30px; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--subtle); opacity: .5; transition: opacity .15s ease, color .15s ease, background .15s ease; }
+.profile-item:hover .profile-remove, .profile-item.profile-selected .profile-remove, .profile-remove:focus-visible { opacity: 1; }
+.settings-aside .profile-remove:hover { color: #d45a6b; background: color-mix(in srgb, #d45a6b 16%, transparent); }
+#model-list-section #add-profile { margin: 0; padding: 9px 10px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 9px; background: transparent; color: var(--accent); text-align: center; }
+#model-list-section #add-profile:hover { background: var(--accent-bg); border-color: var(--accent); }
+#model-list-section .settings-hint { margin: 2px 2px 0; line-height: 1.7; }
+/* 表单：按连接信息、密钥、模型、高级配置分组，每组一张卡片。 */
+#profile-form, #prefs-form { padding: 24px 30px 30px; }
+#profile-form h3, #prefs-form h3 { margin: 0; }
+.settings-form-head { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 2px; }
+.settings-form-head .presets { justify-content: flex-start; }
+.settings-card { margin-top: 16px; padding: 4px 18px 18px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--bg) 62%, var(--surface)); }
+.settings-card-title { margin: 13px 0 0; color: var(--muted); font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+#profile-form .settings-card label, #prefs-form .settings-card label { margin: 14px 0 0; }
+#profile-form .settings-card .key-field { margin-top: 14px; }
+#profile-form .model-advanced { margin-top: 16px; padding: 8px 18px 18px; border-radius: 12px; background: color-mix(in srgb, var(--bg) 62%, var(--surface)); }
+#profile-form .model-advanced legend { margin-left: -6px; padding: 0 8px; color: var(--muted); font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; }
+#prefs-form { display: flex; flex-direction: column; min-height: calc(90vh - 114px); }
+#prefs-form .settings-card { display: flex; flex-direction: column; flex: 1; margin-top: 22px; }
+#prefs-form .settings-card label { display: flex; flex-direction: column; flex: 1; }
+#prefs-form textarea { flex: 1; min-height: 200px; line-height: 1.8; resize: vertical; }
+#profile-form .form-actions, #prefs-form .form-actions { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }

@@ -1,0 +1,119 @@
+@font-face { font-family: 'Workbench Icons'; src: local('Segoe Fluent Icons'), local('Segoe MDL2 Assets'); }
+.ui-icon { font-family: 'Workbench Icons'; font-weight: normal; font-size: 16px; line-height: 1; }
+:root[data-mode="dark"][data-theme="graphite"] { --theme-bg: #141414; --theme-fg: #eeeeef; }
+.sidebar { width: 240px; padding: 18px 12px 0; background: var(--surface); }
+.brand { margin: 0 10px 22px; gap: 9px; }
+.brand-icon { width: 26px; height: 26px; object-fit: contain; border-radius: 7px; }
+.brand strong { font-size: 15px; letter-spacing: 0; }
+.brand small { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; }
+.sidebar .new-chat { border: 0; padding: 10px 12px; margin-bottom: 5px; background: transparent; box-shadow: none; font-size: 13px; font-weight: 600; }
+.new-chat kbd { opacity: 0; }
+.new-chat:hover kbd { opacity: 1; }
+.sidebar nav { margin: 0 0 14px; gap: 0; }
+.sidebar nav button { color: var(--text); padding: 10px 12px; font-weight: 500; }
+.quiet-input { font-size: 11px; padding: 8px 12px; margin-bottom: 10px; }
+.sidebar .task-heading { margin: 14px 0 6px; padding: 10px 12px; border: 0; color: var(--muted); font-size: 11px; }
+.sidebar .task-heading.active { color: var(--muted); }
+.sidebar .space-heading { margin: 25px 12px 8px; text-transform: none; letter-spacing: 0; font-size: 11px; }
+.sidebar .chat-row { position: relative; height: 32px; min-height: 32px; max-height: 32px; gap: 0; }
+.sidebar .chat-row .chat-name { height: 100%; padding: 0 12px; font-size: 13px; line-height: 20px; }
+.sidebar .chat-row.active { background: color-mix(in srgb, var(--text) 11%, var(--surface)); }
+.chat-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.task-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-time { font-size: 10px; color: var(--muted); font-weight: 400; flex-shrink: 0; min-width: 24px; text-align: right; }
+.sidebar .chat-row:hover .task-time, .sidebar .chat-row:focus-within .task-time, .sidebar .chat-row.active .task-time { visibility: hidden; }
+.sidebar .project-chats { margin: 4px 0 9px; padding-left: 0; }
+.sidebar .project-chats .chat-row { margin-left: 0; }
+.sidebar .project-chats .chat-row .chat-name { padding-left: 24px; }
+:root[data-density="compact"] .sidebar .chat-row { height: 28px; min-height: 28px; max-height: 28px; }
+:root[data-density="compact"] .sidebar .chat-row .chat-name { padding-top: 0; padding-bottom: 0; }
+.project-item .project-select { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.project-item .project-select .space-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-bottom { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 4px; }
+.sidebar-bottom .local-badge, .profile-footer { display: none; }
+.sidebar-bottom>button { padding: 15px 10px; }
+.topbar { height: 52px; padding: 0 24px; border-bottom: 0; }
+.breadcrumb { gap: 12px; }
+.breadcrumb #workspace-name, .breadcrumb>span:not(#workspace-name) { display: none; }
+.breadcrumb strong { font-size: 14px; max-width: 55vw; }
+.sidebar-toggle { border: 0; background: transparent; padding: 6px; color: var(--muted); }
+.top-actions .privacy-label { display: none; }
+.top-actions button { border: 0; color: var(--muted); font-size: 11px; }
+/* 消息与输入框共用居中列，滚动区保留全宽，避免长回复改变居中基准。 */
+.messages { padding: 1px max(32px, calc((100% - 960px) / 2)) 30px; scrollbar-gutter: stable both-edges; }
+.message { margin-bottom: 30px; font-size: 14px; line-height: 1.9; }
+.message-heading { margin-bottom: 14px; font-size: 13px; gap: 10px; }
+.message-heading .avatar { background: transparent; width: 25px; height: 25px; border-radius: 50%; }
+.message-heading .avatar img { width: 25px; height: 25px; object-fit: contain; }
+.message-content { padding-left: 0; }
+.message.user { display: flex; justify-content: flex-end; margin: 12px 0 38px; }
+.message.user .message-heading { display: none; }
+.message.user .message-content { max-width: 80%; padding: 10px 15px; background: var(--control); border-radius: 18px 18px 4px 18px; white-space: normal; }
+.tool-result { margin-left: 0; }
+.compose-area { max-width: 1024px; width: calc(100% - 32px); margin: 0 auto; padding: 0 32px 12px; }
+.activity { min-height: 22px; font-size: 11px; padding-left: 10px; }
+.composer { border-radius: 24px; padding: 8px 12px 12px; background: var(--surface); border-color: color-mix(in srgb, var(--text) 24%, var(--bg)); box-shadow: 0 8px 26px #00000012; }
+.composer textarea { height: 72px; font-size: 15px; padding: 8px 4px 12px; line-height: 1.7; }
+.composer-toolbar { padding: 4px 0 0; gap: 12px; flex-wrap: wrap; }
+.composer-controls, .composer-actions { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap; }
+.composer select { margin: 0; background: transparent; border: 0; padding: 5px; color: var(--text); font-size: 11px; max-width: 200px; }
+.composer select option { background: var(--surface); color: var(--text); }
+.composer-controls #mode { max-width: 65px; color: var(--muted); }
+.composer .attachment-button { color: var(--muted); padding: 5px; }
+.composer-actions { margin-left: auto; }
+.composer #send { width: 32px; height: 32px; border-radius: 50%; background: var(--text); color: var(--bg); }
+.composer #send .ui-icon { font-size: 14px; }
+.compose-note { font-size: 9px; padding-top: 8px; }
+.welcome { margin: 65px auto 30px; max-width: 680px; } .welcome .eyebrow{ display: none; }
+.welcome h1 { font-size: 28px; text-align: center; }
+.welcome>p { text-align: center; }
+.conversation.new-task { overflow-y: auto; --draft-right-inset: auto; --draft-side-padding: 32px; --draft-width: calc(100% - 32px); }
+/* 引导区和输入区共享同一列宽与内边距，避免窗口变化时两套定位公式产生偏移。 */
+.new-task .messages, .new-task .compose-area { max-width: 1024px; width: var(--draft-width); margin: 0 auto; padding-left: var(--draft-side-padding); padding-right: var(--draft-side-padding); }
+.new-task .messages { flex: none; overflow: visible; padding-top: clamp(65px, 19vh, 170px); padding-bottom: 0; }
+.new-task .welcome { max-width: none; margin: 0; }
+.new-task .welcome h1 { margin: 0 0 12px; font-size: 30px; font-weight: 650; line-height: 1.3; }
+.task-categories { display: flex; justify-content: center; background: var(--surface); border: 1px solid var(--border); padding: 3px; border-radius: 24px; width: max-content; margin: 0 auto 62px; }
+.task-categories button { border: 0; border-radius: 20px; padding: 6px 16px; background: transparent; color: var(--muted); font-size: 13px; }
+.task-categories button[aria-pressed="true"] { background: var(--control); color: var(--text); font-weight: 600; }
+.task-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.task-presets button { padding: 7px 13px; border-radius: 18px; font-size: 12px; background: var(--surface); }
+.new-task .compose-area { flex: none; }
+.new-task .activity:empty { display: none; }
+.new-task .composer { border-radius: 22px; }
+.new-task .composer textarea { height: 85px; }
+.draft-controls { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface); border-radius: 0 0 15px 15px; margin: 1px 0 0; }
+.draft-controls label { display: flex; align-items: center; gap: 5px; margin: 0; color: var(--muted); min-width: 0; }
+.draft-controls select { width: auto; max-width: 230px; margin: 0; padding: 4px 5px; border: 0; background: transparent; font-size: 12px; color: var(--muted); }
+.draft-controls select option { background: var(--surface); color: var(--text); }
+.new-task .compose-note { display: none; }
+.sidebar .new-chat.active { background: var(--control); }
+#chat-permission-slot { display: flex; }
+@media (max-width: 1200px) { .conversation.new-task { --draft-right-inset: 0px; --draft-width: 100%; } .new-task .messages { padding-top: 65px; } .task-categories { margin-bottom: 36px; } }
+@media (max-width: 900px) { .conversation.new-task { --draft-side-padding: 20px; } }
+@media (max-width: 650px) { .conversation.new-task { --draft-side-padding: 12px; } .draft-controls { flex-wrap: wrap; } .draft-controls select { max-width: 160px; } .new-task .messages { padding-top: 35px; } .new-task .welcome h1 { font-size: 24px; } }
+@media (max-width: 1200px) { .compose-area { margin-right: 0; width: 100%; } .messages { padding-left: 32px; padding-right: 32px; } }
+@media (max-width: 900px) { .sidebar { width: 210px; } .messages { padding: 16px 24px; } .compose-area { padding: 0 20px 12px; } .composer-actions #model-select { max-width: 145px; } }
+@media (max-width: 650px) { .sidebar { width: 180px; } .topbar { padding: 0 12px; } .top-actions #export-chat { display: none; } .messages { padding: 12px 16px; } .compose-area { padding: 0 12px 10px; } .composer-toolbar { flex-wrap: wrap; } .composer-controls { flex: 1; } .composer-actions { flex: 1; justify-content: flex-end; } .composer #model-select { max-width: 130px; } .compose-note>span:first-child { display: none; } .welcome { margin-top: 30px; } }
+
+/* 同一轮只有一个助手身份，工具过程保留在回复内容内。 */
+.message.assistant .assistant-segment { margin: 0 0 14px; }
+.message.assistant .tool-result { margin: 12px 0 16px; }
+.turn-working { color: var(--muted); font-size: 11px; }
+.git-branch { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 11px; max-width: 180px; }
+#git-branch-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.composer #send, .composer #stop { width: 32px; height: 32px; padding: 0; display: inline-flex; justify-content: center; align-items: center; border: 0; border-radius: 50%; flex-shrink: 0; background: var(--text); color: var(--bg); }
+.composer #send:disabled { background: color-mix(in srgb, var(--text) 18%, var(--surface)); color: color-mix(in srgb, var(--text) 38%, var(--surface)); opacity: 1; cursor: default; }
+.send-icon { width: 21px; height: 21px; }
+.stop-icon { display: block; width: 11px; height: 12px; border-left: 4px solid currentColor; border-right: 4px solid currentColor; }
+
+.git-branch-icon { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* 阅读导航放在输入区上方，不覆盖消息中的操作与链接。 */
+.compose-area { position: relative; }
+.jump-latest { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; padding: 7px 16px; box-shadow: 0 3px 12px #0002; z-index: 2; }
+.composer textarea { min-height: 64px; max-height: min(240px, 30vh); overflow-y: auto; resize: none; }
+@media (prefers-reduced-motion: reduce) { .stream-caret { animation: none; } }
+
+/* 消息树结构刷新由应用恢复阅读位置，避免滚动锚点偏移及连续流式更新反复重启动画。 */
+.messages { overflow-anchor: none; scroll-behavior: auto; }

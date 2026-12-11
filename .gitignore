@@ -1,0 +1,75 @@
+# 依赖与包管理器缓存
+node_modules/
+.npm/
+.pnpm-store/
+
+# 编译、打包和本地验收产物
+/dist/
+/out/
+/release/
+/artifacts/
+/test-output/
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+.cache/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+
+# build/ 包含源码资源，不整体忽略
+/build/.icon-ico/
+/build/*.ico
+
+# 安装包、压缩归档及原生调试产物
+*.exe
+*.dll
+*.pdb
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.run
+*.blockmap
+*.asar
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tgz
+
+# 本地环境、密钥与应用运行数据
+.env*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.mobileprovision
+/user-data/
+/userdata/
+/state.json
+/state.json.tmp
+/attachments/
+/backups/
+
+# 日志、临时文件、编辑器和操作系统缓存
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.idea/
+.openidea/
+.vscode/
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+/docs

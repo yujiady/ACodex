@@ -1,0 +1,8 @@
+/* 可浏览的输出代码块：标题条放预览与导出，代码区沿用消息内代码样式。 */
+.html-block { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.html-block-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 6px 5px 12px; border-bottom: 1px solid var(--border); background: var(--control); }
+.html-block-label { color: var(--muted); letter-spacing: 1.4px; text-transform: uppercase; }
+.html-block-actions { display: flex; gap: 4px; }
+.html-block-actions button { padding: 5px 12px; border-color: transparent; background: transparent; color: var(--muted); }
+.html-block-actions button:hover { background: var(--bg); border-color: var(--border); color: var(--text); }
+.html-block > pre { margin: 0; border: 0; border-radius: 0; background: transparent; }
