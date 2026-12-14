@@ -1,0 +1,119 @@
+name: Verify cross-platform
+
+# 日常提交与 PR 在四个真实系统上跑单元测试和平台运行时验收，避免只在开发机验证。
+# 需要确认安装包行为时手动触发并勾选 packaged：在 macOS 与 Linux 上构建未签名包并验收真实沙箱。
+on:
+  push:
+    branches: ['dev', 'main']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      packaged:
+        description: '构建未签名安装包并验收 macOS/Linux 真实沙箱'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+jobs:
+  verify:
+    name: Verify ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 覆盖用户实际会遇到的两个 Ubuntu 世代：22.04 与 24.04 的沙箱与包名不同。
+        os: [windows-latest, macos-latest, ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          persist-credentials: false
+      # 固定 SHA 已核对官方仓库；IDE 下载元数据时 TLS 握手失败会误报引用及参数。
+      -
+        # noinspection UndefinedAction
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          node-version: '24'
+          # noinspection UndefinedParamsPresent
+          cache: npm
+      # 平台运行时验收会真实调用 bwrap，缺少系统组件时只能跳过，因此必须先装好。
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap socat
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Electron runtime
+        timeout-minutes: 10
+        # Electron 45 改为首次运行时下载，npm ci 不会创建 dist。
+        run: node node_modules/electron/install.js
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+
+  packaged-unix:
+    name: Packaged ${{ matrix.os }}
+    # 只有手动触发并勾选 packaged 才付出构建成本；日常提交只跑上面的快速验收。
+    if: github.event_name == 'workflow_dispatch' && inputs.packaged
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          persist-credentials: false
+      -
+        # noinspection UndefinedAction
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          node-version: '24'
+          # noinspection UndefinedParamsPresent
+          cache: npm
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap socat fuse3 libfuse2
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Electron runtime
+        timeout-minutes: 10
+        run: node node_modules/electron/install.js
+      # 与发版同一套命令，确保验收的是真实交付产物而不是源码目录。
+      - name: Build installers
+        run: npm run dist -- --config.electronDist=node_modules/electron/dist
+      - name: Test packaged Unix sandbox boundaries
+        run: node tests/unix-sandbox-smoke.cjs
+      - name: Test final Unix installer payloads
+        run: node tests/unix-installer-payload.cjs
+      - name: Upload verification report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          # noinspection UndefinedParamsPresent
+          name: unix-sandbox-${{ matrix.os }}
+          # noinspection UndefinedParamsPresent
+          path: test-output/*-verified.json
+          # noinspection UndefinedParamsPresent
+          retention-days: 7
+          # noinspection UndefinedParamsPresent
+          if-no-files-found: ignore

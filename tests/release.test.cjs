@@ -240,3 +240,29 @@ test('六种原生目标执行相同桌面功能集合，Unix 必须验收最终
   }
   assert(!steps.find(step => step.name === 'Upload UI diagnostics on failure').if.includes('windows'));
 });
+
+test('日常 CI 在四个真实系统上验收，安装包验收只在手动触发时运行', async () => {
+  const { load } = require('js-yaml');
+  const workflow = load(await fs.readFile(path.join(__dirname, '../.github/workflows/ci.yml'), 'utf8'));
+  assert.equal(workflow.permissions.contents, 'read');
+  // 开发机无法覆盖 macOS/Linux，日常提交必须在真实系统上跑，且包含 24.04 的沙箱差异。
+  assert.deepEqual(workflow.on.push.branches, ['dev', 'main']);
+  assert('pull_request' in workflow.on);
+  assert.deepEqual(workflow.jobs.verify.strategy.matrix.os, ['windows-latest', 'macos-latest', 'ubuntu-22.04', 'ubuntu-24.04']);
+  assert.equal(workflow.jobs.verify.strategy['fail-fast'], false);
+  const steps = workflow.jobs.verify.steps;
+  const names = steps.map(step => step.name);
+  // 平台运行时用例会真实调用 bwrap 与登录 shell，系统依赖必须先装好。
+  assert(names.indexOf('Install Linux system dependencies') < names.indexOf('Install locked dependencies'));
+  assert.equal(steps.find(step => step.name === 'Install Linux system dependencies').if, "runner.os == 'Linux'");
+  assert(steps.some(step => step.name === 'Lint' && step.run === 'npm run lint'));
+  assert(steps.some(step => step.name === 'Test' && step.run === 'npm test'));
+  // 构建安装包成本高：只有手动触发并勾选 packaged 才执行。
+  const packaged = workflow.jobs['packaged-unix'];
+  assert.equal(packaged.if, 'github.event_name == \'workflow_dispatch\' && inputs.packaged');
+  assert.deepEqual(packaged.strategy.matrix.os, ['macos-latest', 'ubuntu-22.04']);
+  const build = packaged.steps.find(step => step.name === 'Build installers');
+  assert.match(build.run, /--config\.electronDist=node_modules\/electron\/dist/);
+  for (const script of ['unix-sandbox-smoke', 'unix-installer-payload']) assert(packaged.steps.some(step => step.run === `node tests/${script}.cjs`), script);
+  for (const job of Object.values(workflow.jobs)) for (const step of job.steps) if (step.uses) assert.match(step.uses, /^actions\/[\w-]+@[a-f0-9]{40}$/);
+});
