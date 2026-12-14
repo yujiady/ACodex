@@ -1,5 +1,23 @@
 # 更新日志
 
+## 0.1.1
+
+跨平台终端命令与沙箱兼容性修复。
+
+### 修复
+
+- 修复 macOS 与 Linux 从 Finder、Dock 或桌面菜单启动时 PATH 只包含系统目录，导致终端命令找不到 `node`、`npm`、`brew`、Git 等用户工具的问题；启动时从登录 shell 读取 PATH 并合并 Homebrew、`~/.local/bin`、`/snap/bin`，已有完整 PATH 时不增加额外开销。
+- 修复 Unix 执行环境沿用 Windows 变量白名单的问题：放行 `TMPDIR`、`SHELL`、`SSH_AUTH_SOCK`、`XDG_*`、`DISPLAY`、`WAYLAND_DISPLAY`、`DBUS_SESSION_BUS_ADDRESS`；模型密钥、代理与 `NODE_OPTIONS` 仍被剔除。
+- 修复自动批准模式下含 `|`、`;`、`$`、括号的 Unix 只读命令仍需逐次弹窗的问题：新增 POSIX 只读命令表，并按 git 子命令判定是否可复用任务授权。
+- 修复 Ubuntu 23.10 及更新版本默认限制非特权用户命名空间导致 bwrap 无法启动的问题：「检查沙箱」会给出可复制的 AppArmor 放行命令，`.run` 安装器自动完成配置，命令失败时也会附带修复步骤。
+- 修复 Ubuntu 24.04 起 `libgtk-3-0`、`libatspi2.0-0` 改名导致 `.deb` 安装依赖不满足的问题，依赖声明改为新旧包名备选。
+- 直接下载 AppImage 的用户现在可以在「帮助 → 检查沙箱」看到缺少的系统组件与对应发行版的安装命令。
+
+### 验证
+
+- 新增四平台 CI：Windows、macOS、Ubuntu 22.04、Ubuntu 24.04 每次提交都执行 lint 与全部测试；手动触发可构建未签名安装包并验收真实沙箱边界。
+- 本地 203 项测试中 199 项通过，4 项由对应平台的 CI 任务执行；四个平台任务均通过。
+
 ## 0.1.0
 
 首个正式版本。
