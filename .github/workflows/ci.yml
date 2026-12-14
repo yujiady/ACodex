@@ -66,7 +66,8 @@ jobs:
         run: npm test
 
   packaged-unix:
-    name: Packaged ${{ matrix.os }}
+    # 任务名保持固定文案：被跳过时矩阵不会展开，写成 ${{ matrix.os }} 只会显示原始表达式。
+    name: Packaged Unix sandbox
     # 只有手动触发并勾选 packaged 才付出构建成本；日常提交只跑上面的快速验收。
     if: github.event_name == 'workflow_dispatch' && inputs.packaged
     runs-on: ${{ matrix.os }}
