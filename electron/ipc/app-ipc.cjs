@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const { clipboard, shell, Menu } = require('electron');
 const { randomUUID } = require('node:crypto');
+const { linuxRemedy } = require('../linux-deps.cjs');
 
 /** 注册应用级通道：状态读取、诊断、系统沙箱、窗口与外部链接。
  * @param {object} options 依赖注入项。
@@ -24,7 +25,16 @@ function registerAppIpc({ handle, runtime, sandboxRuntime }) {
     if (typeof text !== 'string' || text.length > 100000) throw new Error('诊断信息无效');
     clipboard.writeText(text);
   });
-  handle('sandbox:status', () => sandboxRuntime.sandboxRequest({ action: 'status' }, { timeoutMs: 20000 }));
+  // Linux 的系统组件由发行版提供，安装包无法自带；未就绪时附带可直接执行的修复命令。
+  handle('sandbox:status', async () => {
+    const result = await sandboxRuntime.sandboxRequest({ action: 'status' }, { timeoutMs: 20000 });
+    if (process.platform !== 'linux' || result.ready) return result;
+    try {
+      return { ...result, remedy: linuxRemedy({ errors: [result.message, result.details].filter(Boolean) }) };
+    } catch {
+      return result;
+    }
+  });
   handle('sandbox:install', async () => {
     runtime.requireIdle();
     const answer = await runtime.dialog.showMessageBox(runtime.win, {

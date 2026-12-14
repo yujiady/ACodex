@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
+const { linuxRemedy } = require('./linux-deps.cjs');
 
 /** 创建 Agent 工具执行层。
  * 所有模型工具调用都在这里经过权限判定与本地校验，模型无法直接触达任意 IPC。
@@ -158,6 +159,13 @@ function createAgentTools({
         if (currentRun && startupCodes.includes(error.code)) currentRun.sandboxFailure = error.message;
         if (error.code === 'acl_grant_failed') {
           error.message = `Windows 沙箱 ACL 授权失败，命令尚未执行。系统拒绝修改目录访问控制；安装组件可用不代表工作区授权成功。可继续使用文件工具完成审查；需要终端验证时须明确申请单次扩大访问。原始错误：${error.message}`;
+        }
+        // Linux 的隔离依赖来自发行版，失败时把可执行的修复命令直接交给用户，避免只看到一句“执行失败”。
+        if (process.platform === 'linux' && startupCodes.includes(error.code)) {
+          try {
+            const remedy = linuxRemedy({ errors: [error.message] });
+            if (remedy?.command) error.message = `${error.message}\n${remedy.hint}\n${remedy.command}`;
+          } catch { /* 修复建议只是附加信息，不能覆盖原始失败原因。 */ }
         }
         throw error;
       });

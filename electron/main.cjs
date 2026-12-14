@@ -13,6 +13,7 @@ const { migrateBrandData } = require('./brand-migration.cjs');
 const { migrateState } = require('./state.cjs');
 const { downloadUrl, releaseHistory } = require('./updates.cjs');
 const { executionEnv, isRoutineCommand } = require('./permissions.cjs');
+const { ensureShellPath } = require('./shell-path.cjs');
 const { saveDataset } = require('./dataset-export.cjs');
 const { dashboardDocument } = require('./spreadsheet-dashboard.cjs');
 const { readToolResult } = require('./run-progress.cjs');
@@ -28,6 +29,9 @@ app.setName('ACodex');
 app.setPath('userData', path.join(app.getPath('appData'), 'ACodex'));
 protocol.registerSchemesAsPrivileged([{ scheme: 'acodex', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (process.env.ACODEX_TEST_DATA) app.setPath('userData', process.env.ACODEX_TEST_DATA);
+// 必须在创建任何子进程之前补齐 PATH：从 Finder 或桌面菜单启动时不继承登录 shell 的 PATH，
+// 终端命令和 git 分支查询会找不到 node、npm、brew 等用户安装的工具。
+ensureShellPath();
 
 const appRoot = path.resolve(__dirname, '..');
 const attachments = createAttachmentStore(path.join(app.getPath('userData'), 'attachments'));

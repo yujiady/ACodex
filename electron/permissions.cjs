@@ -44,14 +44,26 @@ function sandboxConfig(root, privateDir, { platform = process.platform, readPath
     }
   };
 }
+// 三个系统共用的定位变量：PATH 与临时目录是子进程启动的最低要求。
+const BASE_ENV_KEYS = ['path','pathext','systemroot','windir','comspec','userprofile','homedrive','homepath','home','appdata','localappdata','programdata','programfiles','programfiles(x86)','temp','tmp','lang','lc_all'];
+// Unix 上图形会话的必备变量：macOS 的 TMPDIR 是每用户私有临时目录，SSH_AUTH_SOCK 决定 git 能否走密钥，
+// XDG/DISPLAY/DBUS 决定 xdg-open、secret-tool 等工具能否连上桌面会话。缺失时命令看似“能跑但行为异常”。
+const UNIX_ENV_KEYS = ['tmpdir','user','logname','shell','lc_ctype','ssh_auth_sock','xdg_runtime_dir','xdg_config_home','xdg_data_home','xdg_data_dirs','display','wayland_display','dbus_session_bus_address'];
 /** 提供不含模型密钥的执行器环境。
  * @param {NodeJS.ProcessEnv} [source=process.env] 宿主环境变量。
+ * @param {object} [options] 平台，默认使用当前系统；测试可模拟其它系统。
  * @return {NodeJS.ProcessEnv} 仅包含操作系统与工具定位变量的环境。
  */
-function executionEnv(source = process.env) {
-  const allowed = new Set(['path','pathext','systemroot','windir','comspec','userprofile','homedrive','homepath','home','appdata','localappdata','programdata','programfiles','programfiles(x86)','temp','tmp','lang','lc_all']);
+function executionEnv(source = process.env, { platform = process.platform } = {}) {
+  const allowed = new Set([...BASE_ENV_KEYS, ...(platform === 'win32' ? [] : UNIX_ENV_KEYS)]);
   return Object.fromEntries(Object.entries(source).filter(([key]) => allowed.has(key.toLowerCase())));
 }
+// PowerShell 命令名与 POSIX 只读工具合并成一张表：两端互不冲突，同一份判定可以在任意系统复用。
+const READ_ONLY_COMMANDS = new Set(['get-childitem', 'get-content', 'select-object', 'sort-object', 'format-table', 'format-list', 'measure-object', 'test-path', 'get-location', 'resolve-path', 'get-filehash', 'write-output', 'ls', 'pwd', 'cat', 'head', 'tail', 'wc', 'rg', 'grep', 'find', 'tree', 'stat', 'file', 'du', 'df', 'which', 'whoami', 'id', 'date', 'echo', 'printf', 'sort', 'uniq', 'cut', 'tr', 'basename', 'dirname', 'realpath', 'diff']);
+// git 只放行明确的只读子命令；branch、stash、checkout 等会改仓库状态的子命令不在其中。
+const READ_ONLY_GIT = new Set(['status', 'log', 'diff', 'show', 'rev-parse', 'ls-files', 'blame', 'describe', 'shortlog']);
+const UNSAFE_FIND_FLAGS = /(^|\s)-(delete|exec|execdir|ok|okdir|fprint|fprint0|fls)(\s|$)/;
+const UNSAFE_GIT_FLAGS = /(^|\s)(-d|-D|--delete|--force|-f|--hard|--keep)(\s|$)/;
 /** 仅让保守识别的只读命令复用任务授权，脚本、重定向及未知命令仍逐次批准。
  * @param {string} command 原始命令。
  * @return {boolean} 是否属于可复用任务授权的常规只读命令。
@@ -59,7 +71,14 @@ function executionEnv(source = process.env) {
 function isRoutineCommand(command) {
   // 禁止脚本插值与命令拼接；不能因命令以 Get-Content 开头就放行后面的任意执行。
   if (/[`$;&<>\r\n{}()]/.test(command) || /--pre\b|--exec\b|--output\b/i.test(command)) return false;
-  const allowed = new Set(['get-childitem', 'get-content', 'select-object', 'sort-object', 'format-table', 'format-list', 'measure-object', 'test-path', 'get-location', 'resolve-path', 'get-filehash', 'write-output', 'ls', 'pwd', 'cat', 'head', 'tail', 'wc', 'rg']);
-  return command.split('|').every(part => allowed.has(part.trim().split(/\s+/)[0].toLowerCase()));
+  // find 的删除/执行类参数与 git 的强制/删除类参数会把只读命令变成写操作。
+  if (UNSAFE_FIND_FLAGS.test(command) || UNSAFE_GIT_FLAGS.test(command)) return false;
+  return command.split('|').every(part => {
+    const tokens = part.trim().split(/\s+/).filter(Boolean);
+    const head = (tokens[0] || '').toLowerCase();
+    // git 只按子命令放行：status/log/diff 只读，push/reset/branch -D 一律逐次批准。
+    if (head === 'git') return READ_ONLY_GIT.has((tokens[1] || '').toLowerCase());
+    return READ_ONLY_COMMANDS.has(head);
+  });
 }
 module.exports = { permissionMode, sandboxConfig, executionEnv, isRoutineCommand };

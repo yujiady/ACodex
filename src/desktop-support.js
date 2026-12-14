@@ -8,7 +8,7 @@ export function bindDesktopSupport({ api, toast, actions }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'desktop-support';
   dialog.setAttribute('aria-labelledby', 'support-title');
-  dialog.innerHTML = `<div class="dialog-header"><h2 id="support-title"></h2><button id="support-close" aria-label="关闭">✕</button></div><div class="support-body"><p id="support-note" class="support-muted"></p><div id="support-content" data-i18n-skip></div><p id="support-status" role="status"></p></div><div class="support-actions"><button id="support-copy">复制诊断信息</button><button id="support-logs">打开日志目录</button><button id="support-repair" hidden>修复安装</button><button id="support-refresh">重新检查</button></div>`;
+  dialog.innerHTML = `<div class="dialog-header"><h2 id="support-title"></h2><button id="support-close" aria-label="关闭">✕</button></div><div class="support-body"><p id="support-note" class="support-muted"></p><div id="support-content" data-i18n-skip></div><p id="support-status" role="status"></p></div><div class="support-actions"><button id="support-copy">复制诊断信息</button><button id="support-remedy" hidden>复制修复命令</button><button id="support-logs">打开日志目录</button><button id="support-repair" hidden>修复安装</button><button id="support-refresh">重新检查</button></div>`;
   document.body.append(dialog);
   const $ = id => dialog.querySelector(`#support-${id}`);
   let mode;
@@ -63,8 +63,16 @@ export function bindDesktopSupport({ api, toast, actions }) {
         ]);
       }
       if (current === 'sandbox') {
-        showEntries([['沙箱状态', t(data.ready ? '沙箱组件可用' : '沙箱尚未就绪')], ['检查结果', t(data.message)], ['详细信息', t(data.details || '无')], ['操作系统', data.platform]]);
+        const entries = [['沙箱状态', t(data.ready ? '沙箱组件可用' : '沙箱尚未就绪')], ['检查结果', t(data.message)], ['详细信息', t(data.details || '无')], ['操作系统', data.platform]];
+        if (data.remedy?.hint) entries.push(['修复建议', t(data.remedy.hint)]);
+        showEntries(entries);
+        // 系统组件必须由发行版提供，命令只展示和复制，绝不代替用户提权执行。
+        if (data.remedy?.command) {
+          $('content').insertAdjacentHTML('beforeend', `<pre class="support-command" data-i18n-skip>${escape(data.remedy.command)}</pre>`);
+          copiedText += `\n\n${data.remedy.command}`;
+        }
         $('repair').hidden = data.platform !== 'win32' || data.ready;
+        $('remedy').hidden = !data.remedy?.command;
       }
       $('status').textContent = `${t('更新时间')} ${new Date().toLocaleTimeString(currentLanguage())}`;
     } catch (error) {
@@ -94,6 +102,7 @@ export function bindDesktopSupport({ api, toast, actions }) {
     $('note').textContent = t({ resources: '每 2 秒采样，仅统计 Electron 管理的进程；终端和独立执行器不在统计范围。内存为工作集，可能包含共享页；多核 CPU 合计可超过 100%。', diagnostics: '检查本机运行环境，不调用模型接口。复制结果不包含密钥、会话正文和工作空间路径。沙箱状态请使用“帮助 → 检查沙箱”。', sandbox: '检查沙箱组件与系统依赖。组件可用不代表工作空间隔离已通过；文件与网络隔离会在执行命令前验证。' }[next]);
     $('content').replaceChildren();
     $('repair').hidden = true;
+    $('remedy').hidden = true;
     $('refresh').textContent = t(next === 'resources' ? '立即刷新' : '重新检查');
     if (!dialog.open) dialog.showModal();
     void refresh();
@@ -127,6 +136,16 @@ export function bindDesktopSupport({ api, toast, actions }) {
     }
   };
   $('logs').onclick = () => api('app:open-logs').catch(error => toast(error.message));
+  $('remedy').onclick = async () => {
+    try {
+      const command = snapshot?.remedy?.command;
+      if (!command) throw new Error(t('暂无可复制的命令'));
+      await api('app:copy-diagnostics', command);
+      toast('修复命令已复制');
+    } catch (error) {
+      toast(error.message);
+    }
+  };
   $('repair').onclick = async () => {
     if (pending || snapshot?.platform !== 'win32') return;
     const version = generation;

@@ -16,6 +16,7 @@
 .support-facts { display: grid; grid-template-columns: minmax(115px, 1fr) 3fr; font-size: 12px; line-height: 1.8; }
 .support-facts dt, .support-facts dd { padding: 10px 0; margin: 0; border-bottom: 1px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere; }
 .support-facts dt { color: var(--muted); padding-right: 16px; }
+.support-command { margin: 16px 0 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .support-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
 .support-actions button { font-size: 12px; }
 #support-refresh { margin-left: auto; }

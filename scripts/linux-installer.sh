@@ -58,6 +58,21 @@ if ! command -v bwrap >/dev/null 2>&1 || ! command -v socat >/dev/null 2>&1; the
   else fail 'Unsupported Linux package manager. Use an installer for your distribution.'; fi
 fi
 command -v bwrap >/dev/null 2>&1 && command -v socat >/dev/null 2>&1 || fail 'Sandbox dependencies are unavailable; installation stopped.'
+# Ubuntu 23.10 起默认禁止非特权用户创建命名空间，bwrap 需要一份放行 userns 的 AppArmor 配置才能启动。
+if ! bwrap --unshare-user --dev-bind / / true >/dev/null 2>&1 && [ -d /etc/apparmor.d ] && [ ! -e /etc/apparmor.d/bwrap ]; then
+  printf '%s\n' 'Allowing bubblewrap to create user namespaces…'
+  run_root tee /etc/apparmor.d/bwrap >/dev/null <<'ACODEX_APPARMOR'
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+  include if exists <local/bwrap>
+}
+ACODEX_APPARMOR
+  run_root systemctl reload apparmor >/dev/null 2>&1 || run_root apparmor_parser -r /etc/apparmor.d/bwrap >/dev/null 2>&1 || true
+  bwrap --unshare-user --dev-bind / / true >/dev/null 2>&1 || printf '%s\n' 'User namespaces are still restricted; ACodex will show the manual steps under Help → Check sandbox.' >&2
+fi
 chmod 755 "$temporary"
 mv -f -- "$temporary" "$target"
 trap - EXIT HUP INT TERM

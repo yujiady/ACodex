@@ -83,6 +83,29 @@ async function main() {
     assert.equal(await page.locator('.support-facts test').count(), 0);
     await page.locator('#support-repair').click(); await page.waitForFunction(() => document.querySelector('#support-repair').hidden);
     assert.equal(await desktop.evaluate(({ app }) => app.supportRepairs), 1);
+    // Linux 的系统组件由发行版提供：只展示可复制的修复命令，不出现 Windows 的修复按钮。
+    await desktop.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('sandbox:status');
+      ipcMain.handle('sandbox:status', () => ({
+        ready: false,
+        platform: 'linux',
+        message: '缺少系统依赖：bubblewrap (bwrap) not installed',
+        details: '',
+        remedy: {
+          kind: 'packages',
+          packages: ['bubblewrap', 'socat'],
+          command: 'sudo apt-get update && sudo apt-get install -y bubblewrap socat',
+          hint: '缺少系统组件：bubblewrap、socat。请执行下面的命令安装，然后重新检查。'
+        }
+      }));
+    });
+    await page.locator('#support-refresh').click();
+    await page.waitForFunction(() => !document.querySelector('#support-remedy').hidden);
+    assert.equal(await page.locator('#support-repair').isHidden(), true);
+    assert((await page.locator('.support-command').innerText()).includes('apt-get install -y bubblewrap socat'));
+    await page.screenshot({ path: path.join(output, 'desktop-sandbox-linux.png') });
+    await page.locator('#support-remedy').click();
+    assert.equal(await desktop.evaluate(({ clipboard }) => clipboard.readText()), 'sudo apt-get update && sudo apt-get install -y bubblewrap socat');
     await page.locator('#support-close').click();
     await page.locator('#permission-trigger').click(); assert.equal(await page.locator('#permission-menu [data-permission]').count(), 3); assert.equal(await page.locator('#permission-menu #sandbox-status').count(), 0);
     await page.locator('#permission-trigger').click();

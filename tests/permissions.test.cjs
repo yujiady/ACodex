@@ -25,6 +25,23 @@ test('执行环境不继承模型、云凭据或代理变量', () => {
   assert.equal(policy.filesystem.allowWrite.length, 1); assert(policy.filesystem.denyWrite.includes(process.platform === 'win32' ? '**/.git' : '**/.git/**'));
 });
 
+test('Unix 执行环境保留临时目录、账户与桌面会话变量，密钥仍被剔除', () => {
+  const source = { PATH: '/usr/bin:/bin', TMPDIR: '/var/folders/xy', USER: 'me', LOGNAME: 'me', SHELL: '/bin/zsh', LC_CTYPE: 'UTF-8', SSH_AUTH_SOCK: '/tmp/agent.sock', XDG_RUNTIME_DIR: '/run/user/1000', DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1000/bus', DISPLAY: ':0', OPENAI_API_KEY: 'secret', ANTHROPIC_API_KEY: 'secret', NODE_OPTIONS: '--require evil' };
+  const env = executionEnv(source, { platform: 'darwin' });
+  assert.deepEqual(Object.keys(env).sort(), ['DBUS_SESSION_BUS_ADDRESS', 'DISPLAY', 'LC_CTYPE', 'LOGNAME', 'PATH', 'SHELL', 'SSH_AUTH_SOCK', 'TMPDIR', 'USER', 'XDG_RUNTIME_DIR']);
+  // Windows 走独立账户隔离，不额外放行这些桌面会话变量。
+  assert.deepEqual(executionEnv({ TMPDIR: '/tmp', USER: 'me', DISPLAY: ':0' }, { platform: 'win32' }), {});
+});
+
+test('Unix 只读命令同样复用任务授权，写入与执行类参数仍逐次批准', () => {
+  for (const command of ['ls -la src', 'cat README.md | head -n 20', 'git status', 'git diff --stat', 'grep -rn sandbox electron', 'find . -name "*.cjs"']) {
+    assert(isRoutineCommand(command), `应复用授权：${command}`);
+  }
+  for (const command of ['rm -rf src', 'find . -delete', 'find . -execdir rm {} +', 'git push origin main', 'git branch -D main', 'git reset --hard HEAD', 'sed -i s/a/b/ README.md', 'node -e process.exit()', 'cat x > y', 'echo $HOME']) {
+    assert.equal(isRoutineCommand(command), false, `必须逐次批准：${command}`);
+  }
+});
+
 test('Windows 不修改系统用户目录父级，目录保护不逐个展开所有后代', () => {
   const root = path.resolve('project'); const privateDir = path.join(os.homedir(), 'AppData', 'Roaming', 'ACodex');
   const policy = sandboxConfig(root, privateDir, { platform: 'win32' });

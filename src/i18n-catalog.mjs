@@ -541,6 +541,13 @@ Enter 发送，Shift+Enter 换行	Enter to send, Shift+Enter for a new line
 沙箱组件可用	Sandbox available
 沙箱尚未就绪	Sandbox not ready
 正在修复沙箱组件…	Repairing sandbox components…
+修复建议	Suggested fix
+复制修复命令	Copy Fix Command
+修复命令已复制	Fix command copied
+暂无可复制的命令	There is no command to copy
+缺少系统组件：{packages}。请执行下面的命令安装，然后重新检查。	Missing system packages: {packages}. Run the command below, then check again.
+缺少系统组件：{packages}，未识别到受支持的包管理器。请用发行版自带的工具安装后重新检查。	Missing system packages: {packages}, and no supported package manager was found. Install them with your distribution's tools, then check again.
+系统已安装 bubblewrap，但内核拒绝了非特权用户命名空间（{message}）。请执行下面的命令为 bwrap 放行，然后重新检查。	bubblewrap is installed, but the kernel refused an unprivileged user namespace ({message}). Run the command below to allow bwrap, then check again.
 拒绝	Deny
 执行命令	Run command
 批准写入	Approve write
